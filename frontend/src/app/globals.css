@@ -1,0 +1,199 @@
+@import "tailwindcss";
+
+/*
+ * FinAlly design tokens. These mirror src/lib/viz.ts — that file is the source
+ * of truth for chart marks (Recharts needs JS values); this block is the same
+ * palette for the DOM. Keep them in sync.
+ *
+ * Validated with the dataviz palette validator against the panel surface
+ * #131a23: gain/loss CVD ΔE 21.5 (>= 12 target), all marks >= 3:1, ink >= 4.5:1.
+ */
+@theme {
+  --color-page: #0d1117;
+  --color-panel: #131a23;
+  --color-raised: #1b2431;
+  --color-hover: #1f2836;
+
+  --color-edge: #232c38;
+  --color-edge-strong: #2f3a49;
+
+  --color-ink: #e6edf3;
+  --color-ink-secondary: #8b98a5;
+  --color-ink-muted: #6e7c8a;
+  --color-ink-on-fill: #0d1117;
+
+  --color-series: #209dd7;
+  --color-accent: #ecad0a;
+  --color-purple: #753991;
+  --color-gain: #1baf7a;
+  --color-loss: #e5484d;
+  --color-flat: #6e7c8a;
+
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono", Menlo, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    background-color: var(--color-page);
+    color: var(--color-ink);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    /* Data-dense terminal: tighter than a marketing page. */
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  /* Columns of numbers must align vertically. Never on the hero figure —
+     tabular-nums makes a large standalone number look loose. */
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-series) 40%, transparent);
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 1px;
+  }
+}
+
+@layer components {
+  /*
+   * PRICE FLASH.
+   * A tick paints the cell's background, then the transition fades it out over
+   * ~500ms (matching FLASH_MS in usePriceFlash). The base rule owns the
+   * transition so removing the class animates the fade rather than snapping.
+   */
+  .flash-cell {
+    transition: background-color 500ms ease-out;
+    background-color: transparent;
+  }
+
+  .flash-up {
+    background-color: color-mix(in srgb, var(--color-gain) 28%, transparent);
+    /* No transition while arriving: the flash should land instantly, then fade. */
+    transition: background-color 0ms;
+  }
+
+  .flash-down {
+    background-color: color-mix(in srgb, var(--color-loss) 28%, transparent);
+    transition: background-color 0ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .flash-cell,
+    .flash-up,
+    .flash-down {
+      transition: none;
+    }
+  }
+
+  .panel {
+    background-color: var(--color-panel);
+    border: 1px solid var(--color-edge);
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    /*
+     * Fill the wrapper. Without this a panel inside a plain div sizes to its
+     * CONTENT, which collapses the chart body to 0px and makes Recharts'
+     * ResponsiveContainer render an empty SVG. (Against an auto-height parent —
+     * e.g. the trade bar — a percentage height resolves to auto, so this is safe.)
+     */
+    height: 100%;
+  }
+
+  .panel-title {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-ink-muted);
+  }
+
+  .field {
+    background-color: var(--color-raised);
+    border: 1px solid var(--color-edge-strong);
+    border-radius: 4px;
+    color: var(--color-ink);
+    padding: 6px 8px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .field::placeholder {
+    color: var(--color-ink-muted);
+  }
+
+  .field:focus {
+    border-color: var(--color-series);
+    outline: none;
+  }
+
+  /* Scrollbars: present but recessive — they are chrome, not data. */
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-edge-strong) transparent;
+  }
+
+  .scroll-thin::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .scroll-thin::-webkit-scrollbar-thumb {
+    background-color: var(--color-edge-strong);
+    border-radius: 4px;
+  }
+
+  .scroll-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+/* The connection dot's "live" pulse. Subtle — it must not compete with prices. */
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-gain) 60%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-gain) 0%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-gain) 0%, transparent);
+  }
+}
+
+.dot-live {
+  animation: pulse-ring 2s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot-live {
+    animation: none;
+  }
+}
+
+/* Chat "thinking" dots. */
+@keyframes blink {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+.typing-dot {
+  animation: blink 1.4s infinite both;
+}

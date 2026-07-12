@@ -1,0 +1,71 @@
+# Build context excludes. The context is the repo root (the Dockerfile copies
+# both frontend/ and backend/), so this file keeps it small, fast and SAFE.
+
+# --- Secrets. Never let these into the image or the build cache. -------------
+#
+# `.env` holds real API keys and is supplied at RUNTIME (`--env-file .env`),
+# never baked into an image layer.
+#
+# CRITICAL: Next.js inlines NEXT_PUBLIC_* at BUILD time, and `next build` reads
+# .env, .env.local, .env.production and .env.production.local. If a developer's
+# frontend/.env.local (which sets NEXT_PUBLIC_API_URL=http://localhost:8000)
+# reached the builder, that absolute URL would be hard-coded into the static
+# export and every API call would break in production, where the app is served
+# same-origin — a failure that only shows up at runtime, in the browser.
+#
+# Nothing in the image needs an env file at all, so ALL of them are excluded:
+# no secrets in layers, and no build-time env can leak in by accident.
+.env
+**/.env
+**/.env.*
+
+# --- Version control / CI ---------------------------------------------------
+.git
+.gitignore
+.gitattributes
+.github
+
+# --- Node / Next.js ---------------------------------------------------------
+# node_modules is reinstalled in the builder from the lockfile; `out` and
+# `.next` are build artifacts produced inside the builder.
+**/node_modules
+**/.next
+**/out
+**/coverage
+**/*.tsbuildinfo
+**/npm-debug.log*
+
+# --- Python -----------------------------------------------------------------
+# The venv is recreated in the image from uv.lock — a host .venv is the wrong
+# platform (Windows) and would poison the build.
+**/.venv
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+**/htmlcov
+**/.coverage
+
+# --- Runtime data -----------------------------------------------------------
+# The SQLite database lives in the `finally-data` volume, not in the image.
+db/
+**/*.db
+**/*.db-wal
+**/*.db-shm
+
+# --- Not needed to build or run the app -------------------------------------
+test/
+planning/
+scripts/
+deploy/
+Dockerfile
+.dockerignore
+docker-compose*.yml
+README.md
+LICENSE
+CLAUDE.md
+.claude
+**/.DS_Store
+**/.idea
+**/.vscode

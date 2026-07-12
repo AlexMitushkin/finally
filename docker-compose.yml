@@ -1,0 +1,46 @@
+# FinAlly — convenience wrapper around the same image the scripts/ build.
+#
+#   docker compose up --build -d     # start (builds on first run)
+#   docker compose logs -f           # follow logs
+#   docker compose down              # stop + remove the container (volume KEPT)
+#   docker compose down -v           # ...and delete the database. Destructive.
+#
+# Image, container, volume and port match scripts/start_*.sh|ps1 exactly, so the
+# two entry points are interchangeable and never fight over names.
+
+name: finally
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: finally:latest
+    container_name: finally
+    ports:
+      - "8000:8000"
+
+    # Runtime secrets — never baked into the image (.dockerignore excludes .env).
+    # `required: false` keeps the app runnable with zero configuration: with no
+    # keys it uses the market simulator, and only the AI chat panel is degraded.
+    # (Needs Compose >= 2.24; that ships with any current Docker Desktop.)
+    env_file:
+      - path: .env
+        required: false
+
+    # The SQLite file lives here. A named volume — not a bind mount — so the
+    # non-root `app` user inherits the ownership Docker seeds from the image,
+    # and so the data survives `down` / rebuilds.
+    volumes:
+      - finally-data:/app/db
+
+    restart: unless-stopped
+
+    # Healthcheck is inherited from the image's HEALTHCHECK (hits /api/health).
+
+volumes:
+  finally-data:
+    # Pinned name: without this, Compose would prefix it with the project name
+    # and the scripts (which use `-v finally-data:/app/db`) would mount a
+    # DIFFERENT volume — same app, two databases, depending on how you started it.
+    name: finally-data

@@ -61,6 +61,12 @@ local_settings.py
 db.sqlite3
 db.sqlite3-journal
 
+# FinAlly: the runtime SQLite database (the db/ dir itself is kept, its contents are not).
+# Also covers the -wal/-shm sidecars WAL mode creates.
+db/*.db
+db/*.db-wal
+db/*.db-shm
+
 # Flask stuff:
 instance/
 .webassets-cache

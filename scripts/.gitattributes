@@ -1,0 +1,8 @@
+# These scripts run on macOS/Linux. They MUST keep LF line endings regardless of
+# the contributor's core.autocrlf setting — a CRLF shebang makes the kernel look
+# for an interpreter literally named "bash\r" and the script dies with
+# "bad interpreter: /usr/bin/env bash^M: no such file or directory".
+*.sh text eol=lf
+
+# PowerShell is happy either way; CRLF is the native convention on Windows.
+*.ps1 text eol=crlf

@@ -1,0 +1,65 @@
+# FinAlly — E2E test stack (PLAN §12).
+#
+# The app container plus a Playwright container, so browser dependencies stay
+# out of the production image.
+#
+# Run from this directory:
+#
+#   docker compose -f docker-compose.test.yml up --build --force-recreate \
+#       --abort-on-container-exit --exit-code-from playwright
+#
+#   docker compose -f docker-compose.test.yml down -v      # clean up
+#
+# --force-recreate matters: 01-fresh-start.spec.ts asserts a pristine $10,000
+# book and the default 10 tickers. The app writes its SQLite file inside the
+# container (there is deliberately NO volume here), so a brand-new container is
+# a brand-new database. Reusing a container would carry the previous run's trades
+# into the next one.
+
+name: finally-test
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: finally:test
+    environment:
+      # Deterministic, offline, free: the mock assistant parses intents for real
+      # and its actions run through the real trade validators (PLAN §9).
+      LLM_MOCK: "true"
+      # Empty => the built-in market simulator, so the suite never depends on a
+      # live market, a paid key, or the time of day.
+      MASSIVE_API_KEY: ""
+      OPENROUTER_API_KEY: ""
+    expose:
+      - "8000"
+    # Never restart: if the app dies, the run must fail loudly rather than flap.
+    restart: "no"
+    # The image's HEALTHCHECK (GET /api/health) is what `service_healthy` waits on.
+
+  playwright:
+    # Pinned to the SAME version as @playwright/test in package.json. A mismatch
+    # between the library and the browsers baked into this image is the classic
+    # way an E2E suite dies with "Executable doesn't exist".
+    image: mcr.microsoft.com/playwright:v1.61.1-noble
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      PLAYWRIGHT_BASE_URL: http://app:8000
+      CI: "true"
+    working_dir: /e2e
+    volumes:
+      # The suite itself, plus a place to write the report. node_modules is a
+      # named volume so the Linux install never collides with a host (Windows/
+      # macOS) node_modules that may be mounted in.
+      - .:/e2e
+      - e2e-node-modules:/e2e/node_modules
+    # `npm ci` installs from the committed package-lock.json; the browsers are
+    # already in the image, so this is just the test runner.
+    command: >
+      sh -c "npm ci --no-audit --no-fund && npx playwright test"
+
+volumes:
+  e2e-node-modules:

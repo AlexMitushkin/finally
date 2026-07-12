@@ -1,0 +1,17 @@
+# dependencies
+/node_modules
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+*.tsbuildinfo
+
+# testing
+/coverage
+
+# env — .env.local holds NEXT_PUBLIC_API_URL for local dev against the backend
+.env*.local
+
+# misc
+.DS_Store
